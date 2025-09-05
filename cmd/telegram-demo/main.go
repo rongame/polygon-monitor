@@ -7,7 +7,6 @@ import (
 	"flag"
 	"fmt"
 	"log"
-	"os"
 	"time"
 
 	"polygon-address-monitor/internal/config"
@@ -17,7 +16,6 @@ import (
 
 func main() {
 	var (
-		configPath = flag.String("config", "configs/config.yaml", "Configuration file path")
 		demoType   = flag.String("type", "transaction", "Demo type: transaction, system, large, all")
 		chatID     = flag.String("chat", "", "Specific chat ID to send to (optional)")
 	)
@@ -43,10 +41,16 @@ func main() {
 	}
 
 	// Setup logger
-	appLogger, err := logger.New(&cfg.Log)
-	if err != nil {
-		log.Fatalf("Failed to create logger: %v", err)
-	}
+	appLogger := logger.NewWithConfig(&logger.Config{
+		Level:  cfg.Log.Level,
+		Format: cfg.Log.Format,
+		Output: cfg.Log.Output,
+		Filename: cfg.Log.Filename,
+		MaxSize: cfg.Log.MaxSize,
+		MaxAge: cfg.Log.MaxAge,
+		MaxBackups: cfg.Log.MaxBackups,
+		Compress: cfg.Log.Compress,
+	})
 
 	// Create notification service
 	notificationService, err := telegram.NewNotificationService(&cfg.Telegram, appLogger)
