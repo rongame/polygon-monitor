@@ -7,7 +7,6 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/ethereum/go-ethereum/common"
 	"polygon-address-monitor/internal/config"
 	"polygon-address-monitor/internal/monitor"
 	"polygon-address-monitor/pkg/logger"
@@ -37,22 +36,19 @@ func main() {
 		"version", "1.0.0",
 		"log_level", cfg.Log.Level)
 
-	// Initialize monitoring service
-	monitorSvc, err := monitor.NewService(cfg, log)
+	// Initialize integrated monitoring service
+	monitoringSvc, err := monitor.NewIntegratedService(cfg, log)
 	if err != nil {
-		log.Fatal("Failed to initialize monitoring service", "error", err)
+		log.Fatal("Failed to initialize integrated monitoring service", "error", err)
 	}
-
-	// Add example monitored addresses (replace with your actual addresses)
-	exampleAddresses := []common.Address{
-		common.HexToAddress("0x8894E0a0c962CB723c1976a4421c95949bE2D4E3"), // Binance Hot Wallet
-		common.HexToAddress("0xF977814e90dA44bFA03b6295A0616a897441aceC"), // Binance Treasury
-		// Add more addresses as needed
+	
+	// Validate configuration
+	if err := monitoringSvc.ValidateConfiguration(); err != nil {
+		log.Fatal("Invalid configuration", "error", err)
 	}
-	monitorSvc.SetMonitoredAddresses(exampleAddresses)
 
 	// Register alert handler for logging alerts
-	monitorSvc.AddAlertHandler(func(ctx context.Context, alert *monitor.Alert) error {
+	monitoringSvc.AddAlertHandler(func(ctx context.Context, alert *monitor.Alert) error {
 		log.Info("ALERT TRIGGERED",
 			"type", alert.Type,
 			"severity", alert.Severity,
@@ -69,7 +65,7 @@ func main() {
 	})
 
 	// Register event handler for logging events
-	monitorSvc.AddEventHandler(func(ctx context.Context, event *monitor.MonitoringEvent) error {
+	monitoringSvc.AddEventHandler(func(ctx context.Context, event *monitor.MonitoringEvent) error {
 		if event.Type == "transaction" {
 			log.Debug("Transaction detected",
 				"address", event.Address.Hex(),
@@ -98,9 +94,9 @@ func main() {
 	signal.Notify(sigChan, syscall.SIGINT, syscall.SIGTERM)
 
 	// Start monitoring service
-	log.Info("Starting monitoring service...")
-	if err := monitorSvc.Start(ctx); err != nil {
-		log.Fatal("Failed to start monitoring service", "error", err)
+	log.Info("Starting integrated monitoring service...")
+	if err := monitoringSvc.Start(ctx); err != nil {
+		log.Fatal("Failed to start integrated monitoring service", "error", err)
 	}
 
 	// Start health check reporting
@@ -113,14 +109,16 @@ func main() {
 			case <-ctx.Done():
 				return
 			case <-ticker.C:
-				stats := monitorSvc.GetStats()
+				stats := monitoringSvc.GetStats()
 				log.Info("Health check",
-					"healthy", monitorSvc.IsHealthy(),
-					"blocks_processed", stats.BlocksProcessed,
-					"transactions_monitored", stats.TransactionsMonitored,
-					"alerts_triggered", stats.AlertsTriggered,
-					"monitored_addresses", stats.MonitoredAddresses,
-					"last_block", stats.LastBlockNumber)
+					"healthy", monitoringSvc.IsHealthy(),
+					"addresses_loaded", stats["addresses_loaded"],
+					"blocks_processed", stats["blocks_processed"],
+					"transactions_processed", stats["transactions_processed"],
+					"transactions_matched", stats["transactions_matched"],
+					"notifications_sent", stats["notifications_sent"],
+					"active_workers", stats["active_workers"],
+					"last_block", stats["last_block"])
 			}
 		}
 	}()
@@ -132,7 +130,9 @@ func main() {
 	log.Info("Shutdown signal received, stopping services...")
 
 	// Stop monitoring service
-	monitorSvc.Stop()
+	if err := monitoringSvc.Stop(); err != nil {
+		log.Error("Error stopping integrated monitoring service", "error", err)
+	}
 
 	// Give services time to shutdown gracefully
 	time.Sleep(2 * time.Second)
