@@ -38,7 +38,20 @@ out/
 .env.test.local
 .env.production.local
 
+# Go specific
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+coverage.out
+coverage.html
+vendor/
+
 # Project specific
 CLAUDE.md
 .claude/
 install/
+polygon-address-monitor
+monitor

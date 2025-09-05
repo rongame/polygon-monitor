@@ -1,0 +1,52 @@
+# Polygon Address Monitor Configuration
+
+database:
+  host: localhost
+  port: 3306
+  user: root
+  password: "" # Set via DB_PASSWORD environment variable
+  database: polygon_monitor
+  max_open_conns: 25
+  max_idle_conns: 5
+  conn_max_life: 5m
+
+blockchain:
+  infura_url: "" # Set via INFURA_URL or use infura_project_id
+  infura_project_id: "" # Set via INFURA_PROJECT_ID environment variable
+  infura_project_secret: "" # Set via INFURA_PROJECT_SECRET environment variable
+  chain_id: 137 # Polygon Mainnet
+  block_confirmations: 12
+  request_timeout: 30s
+  retry_attempts: 3
+  retry_delay: 1s
+
+telegram:
+  bot_token: "" # Set via TELEGRAM_BOT_TOKEN environment variable
+  chat_ids: [] # Set via TELEGRAM_CHAT_IDS environment variable (comma-separated)
+  enabled: false
+  timeout: 30s
+  parse_mode: HTML
+
+monitor:
+  scan_interval: 10s
+  max_block_lag: 100
+  batch_size: 100
+  worker_count: 4
+  alert_threshold: 1000.0 # MATIC
+  health_check_port: 8080
+
+log:
+  level: info # debug, info, warn, error, fatal
+  format: json # json, text
+  output: stdout # stdout, file
+  filename: polygon-monitor.log
+  max_size: 100 # MB
+  max_age: 7 # days
+  max_backups: 3
+  compress: true
+
+server:
+  port: 8080
+  read_timeout: 15s
+  write_timeout: 15s
+  idle_timeout: 60s
