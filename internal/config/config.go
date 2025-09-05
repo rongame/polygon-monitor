@@ -46,11 +46,46 @@ type BlockchainConfig struct {
 
 // TelegramConfig holds Telegram bot configuration
 type TelegramConfig struct {
-	BotToken  string   `yaml:"bot_token" json:"bot_token"`
-	ChatIDs   []string `yaml:"chat_ids" json:"chat_ids"`
-	Enabled   bool     `yaml:"enabled" json:"enabled"`
-	Timeout   time.Duration `yaml:"timeout" json:"timeout"`
-	ParseMode string   `yaml:"parse_mode" json:"parse_mode"`
+	BotToken    string                 `yaml:"bot_token" json:"bot_token"`
+	ChatIDs     []string               `yaml:"chat_ids" json:"chat_ids"`
+	Enabled     bool                   `yaml:"enabled" json:"enabled"`
+	Timeout     time.Duration          `yaml:"timeout" json:"timeout"`
+	ParseMode   string                 `yaml:"parse_mode" json:"parse_mode"`
+	RetryConfig TelegramRetryConfig    `yaml:"retry" json:"retry"`
+	RateLimit   TelegramRateLimitConfig `yaml:"rate_limit" json:"rate_limit"`
+	QuietHours  TelegramQuietHours     `yaml:"quiet_hours" json:"quiet_hours"`
+	Templates   TelegramTemplateConfig  `yaml:"templates" json:"templates"`
+}
+
+// TelegramRetryConfig holds retry configuration for Telegram API
+type TelegramRetryConfig struct {
+	MaxAttempts     int           `yaml:"max_attempts" json:"max_attempts"`
+	InitialDelay    time.Duration `yaml:"initial_delay" json:"initial_delay"`
+	MaxDelay        time.Duration `yaml:"max_delay" json:"max_delay"`
+	BackoffMultiplier float64     `yaml:"backoff_multiplier" json:"backoff_multiplier"`
+}
+
+// TelegramRateLimitConfig holds rate limiting configuration
+type TelegramRateLimitConfig struct {
+	MessagesPerMinute int `yaml:"messages_per_minute" json:"messages_per_minute"`
+	MessagesPerHour   int `yaml:"messages_per_hour" json:"messages_per_hour"`
+	BurstSize         int `yaml:"burst_size" json:"burst_size"`
+}
+
+// TelegramQuietHours defines quiet time periods
+type TelegramQuietHours struct {
+	Enabled  bool   `yaml:"enabled" json:"enabled"`
+	Start    string `yaml:"start" json:"start"`    // Format: "22:00"
+	End      string `yaml:"end" json:"end"`        // Format: "08:00"
+	Timezone string `yaml:"timezone" json:"timezone"`
+}
+
+// TelegramTemplateConfig holds message template configuration
+type TelegramTemplateConfig struct {
+	TransactionIn  string `yaml:"transaction_in" json:"transaction_in"`
+	TransactionOut string `yaml:"transaction_out" json:"transaction_out"`
+	SystemStatus   string `yaml:"system_status" json:"system_status"`
+	LargeAmount    string `yaml:"large_amount" json:"large_amount"`
 }
 
 // MonitorConfig holds monitoring configuration
@@ -126,6 +161,29 @@ func defaultConfig() *Config {
 			Enabled:   false,
 			Timeout:   30 * time.Second,
 			ParseMode: "HTML",
+			RetryConfig: TelegramRetryConfig{
+				MaxAttempts:       3,
+				InitialDelay:      1 * time.Second,
+				MaxDelay:          30 * time.Second,
+				BackoffMultiplier: 2.0,
+			},
+			RateLimit: TelegramRateLimitConfig{
+				MessagesPerMinute: 20,
+				MessagesPerHour:   100,
+				BurstSize:         3,
+			},
+			QuietHours: TelegramQuietHours{
+				Enabled:  false,
+				Start:    "22:00",
+				End:      "08:00",
+				Timezone: "UTC",
+			},
+			Templates: TelegramTemplateConfig{
+				TransactionIn:  "🔔polygon-转入{{.TokenType}}({{.TransactionType}},{{.UserType}},{{.Status}})\n{{.Address}}\n转入: +{{.Amount}} {{.Symbol}} 💰\n{{.Symbol}}余额: {{.Balance}}\n{{if .OtherBalance}}{{.OtherSymbol}}余额: {{.OtherBalance}}\n{{end}}区块: {{.BlockNumber}}\n操作时间: {{.Timestamp}}\n{{if .RegisterTime}}注册时间: {{.RegisterTime}}\n{{end}}地址 : {{.Location}},{{.IP}}\n{{if .Notes}}备注 : {{.Notes}}{{else}}备注 : None{{end}}",
+				TransactionOut: "🔔polygon-转出{{.TokenType}}({{.TransactionType}},{{.UserType}},{{.Status}})\n{{.Address}}\n转出: -{{.Amount}} {{.Symbol}} 💰\n{{.Symbol}}余额: {{.Balance}}\n{{if .OtherBalance}}{{.OtherSymbol}}余额: {{.OtherBalance}}\n{{end}}区块: {{.BlockNumber}}\n操作时间: {{.Timestamp}}\n{{if .RegisterTime}}注册时间: {{.RegisterTime}}\n{{end}}地址 : {{.Location}},{{.IP}}\n{{if .Notes}}备注 : {{.Notes}}{{else}}备注 : None{{end}}",
+				SystemStatus:   "⚙️ *系统状态*\n\n**状态**: {{.Status}}\n**监控地址**: {{.AddressCount}}个\n**最后更新**: {{.LastUpdate}}\n**24小时统计**: {{.DailyStats}}",
+				LargeAmount:    "⚠️ *大额交易提醒*\n\n**地址**: `{{.Address}}`\n**金额**: {{.Amount}} {{.Symbol}}\n**类型**: {{.Direction}}\n**时间**: {{.Timestamp}}",
+			},
 		},
 		Monitor: MonitorConfig{
 			ScanInterval:    10 * time.Second,

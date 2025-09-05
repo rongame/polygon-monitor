@@ -26,6 +26,57 @@ telegram:
   enabled: false
   timeout: 30s
   parse_mode: HTML
+  retry:
+    max_attempts: 3
+    initial_delay: 1s
+    max_delay: 30s
+    backoff_multiplier: 2.0
+  rate_limit:
+    messages_per_minute: 20
+    messages_per_hour: 100
+    burst_size: 3
+  quiet_hours:
+    enabled: false
+    start: "22:00"
+    end: "08:00"
+    timezone: "UTC"
+  templates:
+    transaction_in: |
+      🔔polygon-转入{{.TokenType}}({{.TransactionType}},{{.UserType}},{{.Status}})
+      {{.Address}}
+      转入: +{{.Amount}} {{.Symbol}} 💰
+      {{.Symbol}}余额: {{.Balance}}
+      {{if .OtherBalance}}{{.OtherSymbol}}余额: {{.OtherBalance}}
+      {{end}}区块: {{.BlockNumber}}
+      操作时间: {{.Timestamp}}
+      {{if .RegisterTime}}注册时间: {{.RegisterTime}}
+      {{end}}地址 : {{.Location}},{{.IP}}
+      {{if .Notes}}备注 : {{.Notes}}{{else}}备注 : None{{end}}
+    transaction_out: |
+      🔔polygon-转出{{.TokenType}}({{.TransactionType}},{{.UserType}},{{.Status}})
+      {{.Address}}
+      转出: -{{.Amount}} {{.Symbol}} 💰
+      {{.Symbol}}余额: {{.Balance}}
+      {{if .OtherBalance}}{{.OtherSymbol}}余额: {{.OtherBalance}}
+      {{end}}区块: {{.BlockNumber}}
+      操作时间: {{.Timestamp}}
+      {{if .RegisterTime}}注册时间: {{.RegisterTime}}
+      {{end}}地址 : {{.Location}},{{.IP}}
+      {{if .Notes}}备注 : {{.Notes}}{{else}}备注 : None{{end}}
+    system_status: |
+      ⚙️ *系统状态*
+      
+      **状态**: {{.Status}}
+      **监控地址**: {{.AddressCount}}个
+      **最后更新**: {{.LastUpdate}}
+      **24小时统计**: {{.DailyStats}}
+    large_amount: |
+      ⚠️ *大额交易提醒*
+      
+      **地址**: `{{.Address}}`
+      **金额**: {{.Amount}} {{.Symbol}}
+      **类型**: {{.Direction}}
+      **时间**: {{.Timestamp}}
 
 monitor:
   scan_interval: 10s
