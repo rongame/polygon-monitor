@@ -3,6 +3,7 @@ module polygon-address-monitor
 go 1.24.4
 
 require (
+	github.com/DATA-DOG/go-sqlmock v1.5.2
 	github.com/ethereum/go-ethereum v1.16.3
 	github.com/go-sql-driver/mysql v1.9.3
 	gopkg.in/natefinch/lumberjack.v2 v2.2.1

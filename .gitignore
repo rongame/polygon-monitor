@@ -54,4 +54,5 @@ CLAUDE.md
 .claude/
 install/
 polygon-address-monitor
-monitor
+/monitor
+/build/monitor
